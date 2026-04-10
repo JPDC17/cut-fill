@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fill Cost Calculator</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@300;400;600&display=swap');
+
+  :root {
+    --bg: #0f1117;
+    --panel: #181c26;
+    --border: #2a2f3d;
+    --accent: #f5a623;
+    --accent2: #3eccb8;
+    --text: #e8eaf0;
+    --muted: #6b7280;
+    --danger: #e05252;
+    --input-bg: #0f1117;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'IBM Plex Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 24px 16px 48px;
+  }
+
+  .header {
+    text-align: center;
+    margin-bottom: 36px;
+  }
+
+  .header h1 {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(2.4rem, 8vw, 4rem);
+    letter-spacing: 0.08em;
+    color: var(--accent);
+    line-height: 1;
+  }
+
+  .header p {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.72rem;
+    color: var(--muted);
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    margin-top: 6px;
+  }
+
+  .grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+    max-width: 900px;
+    margin: 0 auto;
+  }
+
+  @media (max-width: 640px) {
+    .grid { grid-template-columns: 1fr; }
+  }
+
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 24px 20px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+  }
+
+  .card.cut::before { background: var(--accent); }
+  .card.import::before { background: var(--accent2); }
+
+  .card-label {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    margin-bottom: 4px;
+  }
+
+  .card.cut .card-label { color: var(--accent); }
+  .card.import .card-label { color: var(--accent2); }
+
+  .card-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.6rem;
+    letter-spacing: 0.05em;
+    color: var(--text);
+    margin-bottom: 20px;
+  }
+
+  .field {
+    margin-bottom: 14px;
+  }
+
+  .field label {
+    display: block;
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    margin-bottom: 5px;
+  }
+
+  .input-wrap {
+    display: flex;
+    align-items: center;
+    background: var(--input-bg);
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    overflow: hidden;
+    transition: border-color 0.15s;
+  }
+
+  .input-wrap:focus-within { border-color: var(--accent); }
+  .card.import .input-wrap:focus-within { border-color: var(--accent2); }
+
+  .input-wrap .prefix {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.8rem;
+    color: var(--muted);
+    padding: 0 10px;
+    background: #161a23;
+    border-right: 1px solid var(--border);
+    height: 38px;
+    display: flex;
+    align-items: center;
+    white-space: nowrap;
+  }
+
+  .input-wrap input {
+    flex: 1;
+    background: transparent;
+    border: none;
+    outline: none;
+    color: var(--text);
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.9rem;
+    padding: 0 12px;
+    height: 38px;
+    width: 100%;
+  }
+
+  input[type=number]::-webkit-inner-spin-button,
+  input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; }
+
+  .result-box {
+    margin-top: 20px;
+    background: #0a0d14;
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .result-box .result-label {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.62rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  .result-box .result-value {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 2.2rem;
+    letter-spacing: 0.05em;
+    line-height: 1;
+  }
+
+  .card.cut .result-value { color: var(--accent); }
+  .card.import .result-value { color: var(--accent2); }
+
+  .result-box .result-sub {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.68rem;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+
+  .divider {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 14px 0;
+  }
+
+  .breakdown {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.68rem;
+    color: var(--muted);
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .breakdown span {
+    display: flex;
+    justify-content: space-between;
+  }
+
+  .breakdown .val { color: var(--text); }
+
+  .tooltip {
+    font-size: 0.65rem;
+    color: #3a4050;
+    margin-top: 3px;
+    font-style: italic;
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>Fill Cost Calculator</h1>
+  <p>Unit Cost per m³ — Ontario Civil Works</p>
+</div>
+
+<div class="grid">
+
+  <!-- CUT TO FILL -->
+  <div class="card cut">
+    <div class="card-label">Operation 01</div>
+    <div class="card-title">Cut to Fill</div>
+
+    <div class="field">
+      <label>Crew Cost (all-in)</label>
+      <div class="input-wrap">
+        <span class="prefix">$/hr</span>
+        <input type="number" id="ctf-crew" value="285" min="0" step="5" oninput="calcCTF()">
+      </div>
+      <div class="tooltip">Excavator + operator + labourers + compactor</div>
+    </div>
+
+    <div class="field">
+      <label>Production Rate</label>
+      <div class="input-wrap">
+        <span class="prefix">m³/hr</span>
+        <input type="number" id="ctf-prod" value="45" min="0.1" step="1" oninput="calcCTF()">
+      </div>
+      <div class="tooltip">Loose m³ cut, moved, placed &amp; compacted per hour</div>
+    </div>
+
+    <div class="field">
+      <label>Total Quantity</label>
+      <div class="input-wrap">
+        <span class="prefix">m³</span>
+        <input type="number" id="ctf-qty" value="" min="0" step="10" placeholder="optional" oninput="calcCTF()">
+      </div>
+    </div>
+
+    <div class="field">
+      <label>Productive Hours / Day</label>
+      <div class="input-wrap">
+        <span class="prefix">hr/day</span>
+        <input type="number" id="ctf-hrs" value="7" min="1" max="12" step="0.5" oninput="calcCTF()">
+      </div>
+      <div class="tooltip">Actual machine hours after moves, checks, fueling</div>
+    </div>
+
+    <div class="result-box">
+      <div class="result-label">Unit Cost</div>
+      <div class="result-value" id="ctf-result">—</div>
+      <hr class="divider">
+      <div class="breakdown">
+        <span><span>Crew</span><span class="val" id="ctf-b-crew">—</span></span>
+        <span><span>Production</span><span class="val" id="ctf-b-prod">—</span></span>
+      </div>
+      <div id="ctf-duration-wrap" style="display:none">
+        <hr class="divider">
+        <div class="result-label" style="margin-bottom:4px">Duration Estimate</div>
+        <div class="breakdown">
+          <span><span>Total Hours</span><span class="val" id="ctf-b-hours">—</span></span>
+          <span><span>Working Days</span><span class="val" id="ctf-b-days">—</span></span>
+          <span><span>Total Cost</span><span class="val" id="ctf-b-total">—</span></span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- IMPORT CLEAN FILL -->
+  <div class="card import">
+    <div class="card-label">Operation 02</div>
+    <div class="card-title">Import Clean Fill</div>
+
+    <div class="field">
+      <label>Crew Cost (all-in)</label>
+      <div class="input-wrap">
+        <span class="prefix">$/hr</span>
+        <input type="number" id="icf-crew" value="195" min="0" step="5" oninput="calcICF()">
+      </div>
+      <div class="tooltip">Dozer/grader + operator + labourers + compactor</div>
+    </div>
+
+    <div class="field">
+      <label>Production Rate</label>
+      <div class="input-wrap">
+        <span class="prefix">m³/hr</span>
+        <input type="number" id="icf-prod" value="40" min="0.1" step="1" oninput="calcICF()">
+      </div>
+      <div class="tooltip">m³ spread &amp; compacted per hour</div>
+    </div>
+
+    <div class="field">
+      <label>Fill Material Cost</label>
+      <div class="input-wrap">
+        <span class="prefix">$/m³</span>
+        <input type="number" id="icf-mat" value="18" min="0" step="0.5" oninput="calcICF()">
+      </div>
+      <div class="tooltip">Supplier price at source</div>
+    </div>
+
+    <div class="field">
+      <label>Haul / Trucking Cost</label>
+      <div class="input-wrap">
+        <span class="prefix">$/m³</span>
+        <input type="number" id="icf-haul" value="12" min="0" step="0.5" oninput="calcICF()">
+      </div>
+      <div class="tooltip">Delivered cost or calculated from truck cycle time</div>
+    </div>
+
+    <div class="field">
+      <label>Total Quantity</label>
+      <div class="input-wrap">
+        <span class="prefix">m³</span>
+        <input type="number" id="icf-qty" value="" min="0" step="10" placeholder="optional" oninput="calcICF()">
+      </div>
+    </div>
+
+    <div class="field">
+      <label>Productive Hours / Day</label>
+      <div class="input-wrap">
+        <span class="prefix">hr/day</span>
+        <input type="number" id="icf-hrs" value="7" min="1" max="12" step="0.5" oninput="calcICF()">
+      </div>
+      <div class="tooltip">Actual machine hours after moves, checks, fueling</div>
+    </div>
+
+    <div class="result-box">
+      <div class="result-label">Unit Cost</div>
+      <div class="result-value" id="icf-result">—</div>
+      <hr class="divider">
+      <div class="breakdown">
+        <span><span>Labour/Equip</span><span class="val" id="icf-b-labour">—</span></span>
+        <span><span>Material</span><span class="val" id="icf-b-mat">—</span></span>
+        <span><span>Haul</span><span class="val" id="icf-b-haul">—</span></span>
+      </div>
+      <div id="icf-duration-wrap" style="display:none">
+        <hr class="divider">
+        <div class="result-label" style="margin-bottom:4px">Duration Estimate</div>
+        <div class="breakdown">
+          <span><span>Total Hours</span><span class="val" id="icf-b-hours">—</span></span>
+          <span><span>Working Days</span><span class="val" id="icf-b-days">—</span></span>
+          <span><span>Total Cost</span><span class="val" id="icf-b-total">—</span></span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  function fmt(n) {
+    if (!isFinite(n) || isNaN(n)) return '—';
+    return '$' + n.toFixed(2) + '/m³';
+  }
+
+  function fmtMoney(n) {
+    if (!isFinite(n) || isNaN(n)) return '—';
+    return '$' + n.toLocaleString('en-CA', {minimumFractionDigits: 0, maximumFractionDigits: 0});
+  }
+
+  function fmtDays(n) {
+    return n.toFixed(1) + ' days';
+  }
+
+  function calcCTF() {
+    const crew = parseFloat(document.getElementById('ctf-crew').value) || 0;
+    const prod = parseFloat(document.getElementById('ctf-prod').value) || 0;
+    const qty  = parseFloat(document.getElementById('ctf-qty').value);
+    const hrs  = parseFloat(document.getElementById('ctf-hrs').value) || 7;
+    const unitCost = prod > 0 ? crew / prod : 0;
+
+    document.getElementById('ctf-result').textContent = prod > 0 ? fmt(unitCost) : '—';
+    document.getElementById('ctf-b-crew').textContent = '$' + crew + '/hr';
+    document.getElementById('ctf-b-prod').textContent = (prod || '—') + ' m³/hr';
+
+    const wrap = document.getElementById('ctf-duration-wrap');
+    if (!isNaN(qty) && qty > 0 && prod > 0) {
+      const totalHrs = qty / prod;
+      const days = totalHrs / hrs;
+      wrap.style.display = 'block';
+      document.getElementById('ctf-b-hours').textContent = totalHrs.toFixed(1) + ' hrs';
+      document.getElementById('ctf-b-days').textContent  = fmtDays(days);
+      document.getElementById('ctf-b-total').textContent = fmtMoney(unitCost * qty);
+    } else {
+      wrap.style.display = 'none';
+    }
+  }
+
+  function calcICF() {
+    const crew = parseFloat(document.getElementById('icf-crew').value) || 0;
+    const prod = parseFloat(document.getElementById('icf-prod').value) || 0;
+    const mat  = parseFloat(document.getElementById('icf-mat').value)  || 0;
+    const haul = parseFloat(document.getElementById('icf-haul').value) || 0;
+    const qty  = parseFloat(document.getElementById('icf-qty').value);
+    const hrs  = parseFloat(document.getElementById('icf-hrs').value) || 7;
+    const labour = prod > 0 ? crew / prod : 0;
+    const unitCost = labour + mat + haul;
+
+    document.getElementById('icf-result').textContent = prod > 0 ? fmt(unitCost) : '—';
+    document.getElementById('icf-b-labour').textContent = fmt(labour);
+    document.getElementById('icf-b-mat').textContent    = fmt(mat);
+    document.getElementById('icf-b-haul').textContent   = fmt(haul);
+
+    const wrap = document.getElementById('icf-duration-wrap');
+    if (!isNaN(qty) && qty > 0 && prod > 0) {
+      const totalHrs = qty / prod;
+      const days = totalHrs / hrs;
+      wrap.style.display = 'block';
+      document.getElementById('icf-b-hours').textContent = totalHrs.toFixed(1) + ' hrs';
+      document.getElementById('icf-b-days').textContent  = fmtDays(days);
+      document.getElementById('icf-b-total').textContent = fmtMoney(unitCost * qty);
+    } else {
+      wrap.style.display = 'none';
+    }
+  }
+
+  calcCTF();
+  calcICF();
+</script>
+</body>
+</html>
